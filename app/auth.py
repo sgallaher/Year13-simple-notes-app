@@ -27,10 +27,15 @@ def register():
 
 @auth.route("/cs", methods=["GET", "POST"])
 def cs():
+    if "user_id" not in session:
+        return redirect(url_for("auth.login"))
+    
     return render_template("cs.html")
 
 @auth.route("/tetris", methods=["GET", "POST"])
 def tetris():
+    if "user_id" not in session:
+        return redirect(url_for("auth.login"))
     return render_template("tetris.html")
 
 @auth.route("/login", methods=["GET", "POST"])

@@ -2,26 +2,33 @@
 
 {% block title %}Tetris Game{% endblock %}
 
+{% block page_styles %}
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/tetris.css') }}">
+{% endblock %}
+
+{% block body_class %}tetris-page{% endblock %}
+
+{% block main_class %}game-wrapper{% endblock %}
+
 {% block content %}
-    <main class="game-wrapper">
-        <h1>Tetris Game</h1>
+    <h1>Tetris Game</h1>
 
-        <div class="game-container">
-            <canvas id="game" class="game-board" width="300" height="600">
-                Your browser does not support the canvas element.
-            </canvas>
+    <div class="game-container">
+        <canvas id="game" class="game-board" width="300" height="600">
+            Your browser does not support the canvas element.
+        </canvas>
 
-            <aside class="game-panel">
-                <p><strong>Score:</strong> <span id="score">0</span></p>
-                <p><strong>Level:</strong> <span id="level">1</span></p>
-                <p><strong>Lines:</strong> <span id="lines">0</span></p>
-            </aside>
-        </div>
+        <aside class="game-panel">
+            <p><strong>Score:</strong> <span id="score">0</span></p>
+            <p><strong>Level:</strong> <span id="level">1</span></p>
+            <p><strong>Lines:</strong> <span id="lines">0</span></p>
+        </aside>
+    </div>
 
-        <div class="controls">
-            <button id="start-button" type="button">Start Game</button>
-            <button id="pause-button" type="button">Pause</button>
-        </div>
-    </main>
+    <div class="controls">
+        <button id="start-button" type="button">Start Game</button>
+        <button id="pause-button" type="button">Pause</button>
+    </div>
     <script src="{{ url_for('static', filename='js/tetris.js') }}"></script>
 {% endblock %}

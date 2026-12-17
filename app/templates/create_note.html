@@ -6,16 +6,16 @@
 
     <h1>Create a Note</h1>
 
-    <form method="POST">
+    <form method="POST" autocomplete="off">
         <input type="hidden" name="csrf_token"
                value="{{ csrf_token() }}">
 
         <label>Title:</label><br>
-        <input type="text" name="title" required maxlength="200">
+        <input type="text" name="title" autocomplete="off" required maxlength="200">
         <br><br>
 
         <label>Content:</label><br>
-        <textarea name="content" rows="10" required></textarea>
+        <textarea name="content" autocomplete="off" rows="10" required></textarea>
         <br><br>
 
         <button type="submit">Save Note</button>
