@@ -1,0 +1,55 @@
+
+{% extends "base.html" %}
+
+{% block title %}My Notes{% endblock %}
+
+{% block content %}
+
+    <h2>My Notes</h2>
+
+    <a href="{{ url_for('auth.create_note') }}">Create a new note</a>
+
+    {% for note in notes %}
+        <div>
+            <h3>{{ note[1] }}</h3>
+            <p>{{ note[2] }}</p>
+            <p>
+                Created:
+                <time class="local-note-time"
+                      datetime="{{ note[5].isoformat() }}">
+                    {{ note[5].isoformat() }}
+                </time>
+            </p>
+
+            {% if note[3] == session.get("user_id") %}
+                <a href="{{ url_for('auth.edit_note', note_id=note[0]) }}">
+                    Edit
+                </a>
+
+                <form method="POST"
+                      action="{{ url_for('auth.delete_note', note_id=note[0]) }}">
+                    <input type="hidden" name="csrf_token"
+                           value="{{ csrf_token() }}">
+                    <button type="submit">Delete</button>
+                </form>
+            {% else %}
+                <p>By {{ note[4] }}</p>
+            {% endif %}
+        </div>
+    {% else %}
+        <p>You haven't created any notes yet.</p>
+    {% endfor %}
+
+    <script>
+        document.querySelectorAll(".local-note-time").forEach((timeElement) => {
+            const date = new Date(timeElement.dateTime);
+            if (!Number.isNaN(date.getTime())) {
+                timeElement.textContent = new Intl.DateTimeFormat(undefined, {
+                    dateStyle: "medium",
+                    timeStyle: "short"
+                }).format(date);
+            }
+        });
+    </script>
+
+{% endblock %}

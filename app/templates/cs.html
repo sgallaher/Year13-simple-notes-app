@@ -1,0 +1,133 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Christmas Tree</title>
+</head>
+<body>
+
+    <canvas id="myCanvas" width="800" height="600"></canvas>
+
+    <script>
+
+        // Get the canvas
+        const canvas = document.getElementById("myCanvas");
+        const ctx = canvas.getContext("2d");
+
+        // Store the particles
+        let particles = [];
+        let snow = [];
+
+        // Create the tree particles
+        for (let i = 0; i < 600; i++) {
+
+            // Random position within the tree
+            let y = 120 + Math.random() * 370;
+
+            // Calculate the width of the tree at this height
+            let width = (y - 120) * 0.5;
+
+            let x = 400 - width + Math.random() * width * 2;
+
+            particles.push({
+                x: x,
+                y: y,
+                size: Math.random() * 3 + 1,
+                colour: ["#ffffff", "#00ff99", "#00aaff", "#ffcc00"][Math.floor(Math.random() * 4)],
+                phase: Math.random() * 6.28
+            });
+
+        }
+
+        // Create falling snow
+        for (let i = 0; i < 100; i++) {
+
+            snow.push({
+                x: Math.random() * 800,
+                y: Math.random() * 600,
+                size: Math.random() * 3 + 1,
+                speed: Math.random() * 2 + 1
+            });
+
+        }
+
+        // Animation function
+        function animate() {
+
+            // Clear the canvas
+            ctx.fillStyle = "#081029";
+            ctx.fillRect(0, 0, 800, 600);
+
+            // Draw the tree trunk
+            ctx.fillStyle = "#996633";
+            ctx.fillRect(380, 490, 40, 60);
+
+            // Draw the tree particles
+            for (let i = 0; i < particles.length; i++) {
+
+                let p = particles[i];
+
+                // Make each particle pulse
+                let glow = Math.sin(Date.now() / 300 + p.phase);
+
+                ctx.globalAlpha = 0.5 + glow * 0.5;
+
+                ctx.fillStyle = p.colour;
+
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = p.colour;
+
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+
+            }
+
+            // Reset drawing effects
+            ctx.globalAlpha = 1;
+            ctx.shadowBlur = 0;
+
+            // Draw the star at the top
+            ctx.fillStyle = "#ffff00";
+            ctx.shadowBlur = 25;
+            ctx.shadowColor = "#ffff00";
+
+            ctx.font = "55px Arial";
+            ctx.fillText("★", 375, 115);
+
+            ctx.shadowBlur = 0;
+
+            // Draw falling snow
+            ctx.fillStyle = "white";
+
+            for (let i = 0; i < snow.length; i++) {
+
+                let s = snow[i];
+
+                ctx.beginPath();
+                ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Move the snow down
+                s.y += s.speed;
+
+                // Reset snow when it reaches the bottom
+                if (s.y > 600) {
+                    s.y = 0;
+                    s.x = Math.random() * 800;
+                }
+
+            }
+
+            // Repeat the animation
+            requestAnimationFrame(animate);
+
+        }
+
+        // Start the animation
+        animate();
+
+    </script>
+
+</body>
+</html>

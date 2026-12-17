@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+
+{% block title %}The Really Simple Notes Machine{% endblock %}
+
+{% block content %}
+
+    <h1>Welcome to the Really Simple Notes App!</h1>
+
+    <p>{{ message }}</p>
+
+    <button onclick="showMessage()">Click Me!</button>
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+
+{% endblock %}
+
