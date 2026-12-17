@@ -29,6 +29,10 @@ def register():
 def cs():
     return render_template("cs.html")
 
+@auth.route("/tetris", methods=["GET", "POST"])
+def tetris():
+    return render_template("tetris.html")
+
 @auth.route("/login", methods=["GET", "POST"])
 def login():
     if request.method == "POST":
