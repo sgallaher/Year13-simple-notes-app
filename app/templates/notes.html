@@ -10,31 +10,69 @@
     <a href="{{ url_for('auth.create_note') }}">Create a new note</a>
 
     {% for note in notes %}
-        <div>
-            <h3>{{ note[1] }}</h3>
-            <p>{{ note[2] }}</p>
-            <p>
-                Created:
+        <div class="note-card">
+            <div class="note-heading">
+                <h3>{{ note[1] }}</h3>
+                <details class="note-actions">
+                    <summary aria-label="Note actions">
+                        <span aria-hidden="true">&#8942;</span>
+                    </summary>
+                    <div class="note-action-menu">
+                {% if note[3] == session.get("user_id") %}
+                        <a href="{{ url_for('auth.edit_note', note_id=note[0]) }}">
+                            Edit
+                        </a>
+                        <form method="POST"
+                              action="{{ url_for('auth.delete_note', note_id=note[0]) }}">
+                            <input type="hidden" name="csrf_token"
+                                   value="{{ csrf_token() }}">
+                            <button type="submit">Delete</button>
+                        </form>
+                {% elif not note[6] and session.get("role") not in [0, 1] %}
+                        <details class="note-report-action">
+                            <summary>Report content</summary>
+                            <form class="note-report-form" method="POST"
+                                  action="{{ url_for('auth.report_note', note_id=note[0]) }}">
+                                <input type="hidden" name="csrf_token"
+                                       value="{{ csrf_token() }}">
+                                <label for="reason-{{ note[0] }}">Reason:</label>
+                                <select id="reason-{{ note[0] }}" name="reason" required>
+                                    <option value="offensive">Offensive content</option>
+                                    <option value="terms_violation">
+                                        Terms of service violation
+                                    </option>
+                                    <option value="other">Other</option>
+                                </select>
+                                <label for="details-{{ note[0] }}">
+                                    Additional details (optional):
+                                </label>
+                                <textarea id="details-{{ note[0] }}" name="details"
+                                          maxlength="2000" rows="8"></textarea>
+                                <button type="submit">Send report</button>
+                            </form>
+                        </details>
+                {% else %}
+                        <span class="note-no-actions">No actions available</span>
+                {% endif %}
+                    </div>
+                </details>
+            </div>
+            <p class="note-content">{{ note[2] }}</p>
+            <p class="note-byline">
+                {% if note[3] != session.get("user_id") %}
+                    <span>By {{ note[4] }}</span>
+                    <span aria-hidden="true">&middot;</span>
+                {% endif %}
                 <time class="local-note-time"
                       datetime="{{ note[5].isoformat() }}">
                     {{ note[5].isoformat() }}
                 </time>
             </p>
 
-            {% if note[3] == session.get("user_id") %}
-                <a href="{{ url_for('auth.edit_note', note_id=note[0]) }}">
-                    Edit
-                </a>
-
-                <form method="POST"
-                      action="{{ url_for('auth.delete_note', note_id=note[0]) }}">
-                    <input type="hidden" name="csrf_token"
-                           value="{{ csrf_token() }}">
-                    <button type="submit">Delete</button>
-                </form>
-            {% else %}
-                <p>By {{ note[4] }}</p>
+            {% if note[6] %}
+                <p><strong>This note is hidden from other users.</strong></p>
             {% endif %}
+
         </div>
     {% else %}
         <p>You haven't created any notes yet.</p>
@@ -45,7 +83,7 @@
             const date = new Date(timeElement.dateTime);
             if (!Number.isNaN(date.getTime())) {
                 timeElement.textContent = new Intl.DateTimeFormat(undefined, {
-                    dateStyle: "medium",
+                    dateStyle: "short",
                     timeStyle: "short"
                 }).format(date);
             }

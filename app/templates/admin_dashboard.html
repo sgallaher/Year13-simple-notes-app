@@ -1,0 +1,314 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard{% endblock %}
+
+{% block content %}
+    <div class="admin-dashboard">
+        <h1>Admin Dashboard</h1>
+
+        {% if session.get("role") == 0 %}
+            <section class="admin-section admin-invite">
+                <h2>Invite an admin</h2>
+                <p>The invitee will receive a one-time link to create their account
+                   and password.</p>
+                <form method="POST" action="{{ url_for('auth.invite_admin') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <label for="admin-invite-email">Email:</label>
+                    <input id="admin-invite-email" type="email" name="email"
+                           maxlength="255" required>
+                    <button type="submit">Send admin invitation</button>
+                </form>
+                <h2>Promote an existing user</h2>
+                <p>Enter the email address of an active general user.</p>
+                <form method="POST" action="{{ url_for('auth.promote_admin_by_email') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <label for="promote-admin-email">User email:</label>
+                    <input id="promote-admin-email" type="email" name="email"
+                           maxlength="255" required>
+                    <button type="submit">Make admin</button>
+                </form>
+            </section>
+        {% endif %}
+
+        <section class="admin-section">
+            <h2>Users</h2>
+            <form class="admin-list-controls" method="GET"
+                  action="{{ url_for('auth.admin_dashboard') }}">
+                <div>
+                    <label for="users-search">Search email</label>
+                    <input id="users-search" type="search" name="users_search"
+                           maxlength="255" value="{{ users_search }}">
+                </div>
+                <div>
+                    <label for="users-sort">Sort users</label>
+                    <select id="users-sort" name="users_sort">
+                        <option value="created_desc" {{ 'selected' if users_sort == 'created_desc' }}>Newest first</option>
+                        <option value="created_asc" {{ 'selected' if users_sort == 'created_asc' }}>Oldest first</option>
+                        <option value="alpha_asc" {{ 'selected' if users_sort == 'alpha_asc' }}>Email A-Z</option>
+                        <option value="alpha_desc" {{ 'selected' if users_sort == 'alpha_desc' }}>Email Z-A</option>
+                    </select>
+                </div>
+                <input type="hidden" name="notes_search" value="{{ notes_search }}">
+                <input type="hidden" name="notes_sort" value="{{ notes_sort }}">
+                <input type="hidden" name="notes_page" value="{{ notes_page }}">
+                <button type="submit">Apply</button>
+                <a href="{{ url_for('auth.admin_dashboard', notes_search=notes_search,
+                                    notes_sort=notes_sort, notes_page=notes_page) }}">Clear</a>
+            </form>
+            <div class="admin-table-wrap">
+                <table class="admin-table admin-users-table">
+                    <thead>
+                        <tr><th>Email</th><th>Role</th><th>Created</th><th>Actions</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for user in users %}
+                            <tr>
+                                <td>{{ user[1] }}</td>
+                                <td>
+                                    {% if user[2] == 0 %}Super-admin
+                                    {% elif user[2] == 1 %}Admin
+                                    {% elif user[2] == 3 %}
+                                        Dormant
+                                        {% if user[3] == 1 %}(was admin){% endif %}
+                                    {% else %}General user{% endif %}
+                                </td>
+                                <td>{{ user[4] }}</td>
+                                <td class="admin-actions-cell">
+                                    <details class="admin-actions">
+                                        <summary aria-label="Actions for {{ user[1] }}">
+                                            <span aria-hidden="true">&#8942;</span>
+                                        </summary>
+                                        <div class="admin-action-menu">
+                                            {% if user[0] != session.get("user_id") and user[2] != 0 %}
+                                                {% if user[2] == 3 %}
+                                                    <form method="POST"
+                                                          action="{{ url_for('auth.set_user_active', user_id=user[0]) }}">
+                                                        <input type="hidden" name="csrf_token"
+                                                               value="{{ csrf_token() }}">
+                                                        <button type="submit">Reactivate</button>
+                                                    </form>
+                                                {% else %}
+                                                    <form method="POST"
+                                                          action="{{ url_for('auth.set_user_dormant', user_id=user[0]) }}">
+                                                        <input type="hidden" name="csrf_token"
+                                                               value="{{ csrf_token() }}">
+                                                        <button type="submit">Make dormant</button>
+                                                    </form>
+                                                {% endif %}
+
+                                                {% if session.get("role") == 0 %}
+                                                    {% if user[2] == 2 %}
+                                                        <form method="POST"
+                                                              action="{{ url_for('auth.promote_admin', user_id=user[0]) }}">
+                                                            <input type="hidden" name="csrf_token"
+                                                                   value="{{ csrf_token() }}">
+                                                            <button type="submit">Make admin</button>
+                                                        </form>
+                                                    {% elif user[2] == 1 %}
+                                                        <form method="POST"
+                                                              action="{{ url_for('auth.demote_admin', user_id=user[0]) }}">
+                                                            <input type="hidden" name="csrf_token"
+                                                                   value="{{ csrf_token() }}">
+                                                            <button type="submit">Make general user</button>
+                                                        </form>
+                                                    {% endif %}
+                                                {% endif %}
+
+                                                {% if session.get("role") == 0 or user[2] == 2
+                                                      or (user[2] == 3 and user[3] == 2) %}
+                                                    <form method="POST"
+                                                          action="{{ url_for('auth.delete_user', user_id=user[0]) }}">
+                                                        <input type="hidden" name="csrf_token"
+                                                               value="{{ csrf_token() }}">
+                                                        <button class="admin-danger-action" type="submit">
+                                                            Delete user and notes
+                                                        </button>
+                                                    </form>
+                                                {% endif %}
+                                            {% else %}
+                                                <span class="admin-no-actions">No actions available</span>
+                                            {% endif %}
+                                        </div>
+                                    </details>
+                                </td>
+                            </tr>
+                        {% else %}
+                            <tr><td colspan="4">No users found.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <nav class="admin-pagination" aria-label="User pages">
+                <span>Page {{ users_page }} of {{ users_pages }} &middot; {{ users_total }} users</span>
+                {% if users_page > 1 %}
+                    <a href="{{ url_for('auth.admin_dashboard', users_search=users_search,
+                                        users_sort=users_sort, users_page=users_page - 1,
+                                        notes_search=notes_search, notes_sort=notes_sort,
+                                        notes_page=notes_page) }}">Previous</a>
+                {% endif %}
+                {% if users_page < users_pages %}
+                    <a href="{{ url_for('auth.admin_dashboard', users_search=users_search,
+                                        users_sort=users_sort, users_page=users_page + 1,
+                                        notes_search=notes_search, notes_sort=notes_sort,
+                                        notes_page=notes_page) }}">Next</a>
+                {% endif %}
+            </nav>
+        </section>
+
+        <section class="admin-section">
+            <h2>Notes</h2>
+            <form class="admin-list-controls" method="GET"
+                  action="{{ url_for('auth.admin_dashboard') }}">
+                <div>
+                    <label for="notes-search">Search notes</label>
+                    <input id="notes-search" type="search" name="notes_search"
+                           maxlength="255" value="{{ notes_search }}">
+                </div>
+                <div>
+                    <label for="notes-sort">Sort notes</label>
+                    <select id="notes-sort" name="notes_sort">
+                        <option value="created_desc" {{ 'selected' if notes_sort == 'created_desc' }}>Newest first</option>
+                        <option value="created_asc" {{ 'selected' if notes_sort == 'created_asc' }}>Oldest first</option>
+                        <option value="alpha_asc" {{ 'selected' if notes_sort == 'alpha_asc' }}>Title A-Z</option>
+                        <option value="alpha_desc" {{ 'selected' if notes_sort == 'alpha_desc' }}>Title Z-A</option>
+                    </select>
+                </div>
+                <input type="hidden" name="users_search" value="{{ users_search }}">
+                <input type="hidden" name="users_sort" value="{{ users_sort }}">
+                <input type="hidden" name="users_page" value="{{ users_page }}">
+                <button type="submit">Apply</button>
+                <a href="{{ url_for('auth.admin_dashboard', users_search=users_search,
+                                    users_sort=users_sort, users_page=users_page) }}">Clear</a>
+            </form>
+            <div class="admin-table-wrap">
+                <table class="admin-table admin-notes-table">
+                    <thead>
+                        <tr><th>Title</th><th>Author</th><th>Created</th><th>Visibility</th><th>Actions</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for note in notes %}
+                            <tr>
+                                <td>
+                                    <strong>{{ note[1] }}</strong>
+                                    <details class="admin-content-details">
+                                        <summary>View note content</summary>
+                                        <p>{{ note[2] }}</p>
+                                    </details>
+                                </td>
+                                <td>{{ note[4] }}</td>
+                                <td>{{ note[6] }}</td>
+                                <td>{% if note[5] %}Hidden{% else %}Visible{% endif %}</td>
+                                <td class="admin-actions-cell">
+                                    <details class="admin-actions">
+                                        <summary aria-label="Actions for {{ note[1] }}">
+                                            <span aria-hidden="true">&#8942;</span>
+                                        </summary>
+                                        <div class="admin-action-menu">
+                                            <form method="POST"
+                                                  action="{{ url_for('auth.set_note_visibility', note_id=note[0]) }}">
+                                                <input type="hidden" name="csrf_token"
+                                                       value="{{ csrf_token() }}">
+                                                <input type="hidden" name="hidden"
+                                                       value="{{ 'false' if note[5] else 'true' }}">
+                                                <button type="submit">
+                                                    {{ "Unhide" if note[5] else "Hide" }}
+                                                </button>
+                                            </form>
+                                            <form method="POST"
+                                                  action="{{ url_for('auth.admin_delete_note', note_id=note[0]) }}">
+                                                <input type="hidden" name="csrf_token"
+                                                       value="{{ csrf_token() }}">
+                                                <button class="admin-danger-action" type="submit">
+                                                    Delete note
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </details>
+                                </td>
+                            </tr>
+                        {% else %}
+                            <tr><td colspan="5">No notes found.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <nav class="admin-pagination" aria-label="Note pages">
+                <span>Page {{ notes_page }} of {{ notes_pages }} &middot; {{ notes_total }} notes</span>
+                {% if notes_page > 1 %}
+                    <a href="{{ url_for('auth.admin_dashboard', notes_search=notes_search,
+                                        notes_sort=notes_sort, notes_page=notes_page - 1,
+                                        users_search=users_search, users_sort=users_sort,
+                                        users_page=users_page) }}">Previous</a>
+                {% endif %}
+                {% if notes_page < notes_pages %}
+                    <a href="{{ url_for('auth.admin_dashboard', notes_search=notes_search,
+                                        notes_sort=notes_sort, notes_page=notes_page + 1,
+                                        users_search=users_search, users_sort=users_sort,
+                                        users_page=users_page) }}">Next</a>
+                {% endif %}
+            </nav>
+        </section>
+
+        <section class="admin-section">
+            <h2>Reports</h2>
+            <div class="admin-table-wrap">
+                <table class="admin-table admin-reports-table">
+                    <thead>
+                        <tr>
+                            <th>Reported</th><th>Reporter</th><th>Reason</th>
+                            <th>Note</th><th>Details</th><th>Status</th><th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for report in reports %}
+                            <tr>
+                                <td>{{ report[7] }}</td>
+                                <td>{{ report[8] or "Deleted user" }}</td>
+                                <td>
+                                    {% if report[4] == "offensive" %}Offensive content
+                                    {% elif report[4] == "terms_violation" %}Terms violation
+                                    {% else %}Other{% endif %}
+                                </td>
+                                <td>
+                                    <strong>{{ report[2] }}</strong>
+                                    <details class="admin-content-details">
+                                        <summary>View reported content</summary>
+                                        <p>{{ report[3] }}</p>
+                                    </details>
+                                </td>
+                                <td>{{ report[5] }}</td>
+                                <td>{{ report[6] }}</td>
+                                <td class="admin-actions-cell">
+                                    <details class="admin-actions">
+                                        <summary aria-label="Actions for report {{ report[0] }}">
+                                            <span aria-hidden="true">&#8942;</span>
+                                        </summary>
+                                        <div class="admin-action-menu">
+                                            {% if report[6] == "pending" %}
+                                                <form method="POST"
+                                                      action="{{ url_for('auth.review_report', report_id=report[0]) }}">
+                                                    <input type="hidden" name="csrf_token"
+                                                           value="{{ csrf_token() }}">
+                                                    <button name="status" value="reviewed"
+                                                            type="submit">Mark reviewed</button>
+                                                    <button class="admin-danger-action" name="status"
+                                                            value="dismissed" type="submit">
+                                                        Dismiss
+                                                    </button>
+                                                </form>
+                                            {% else %}
+                                                <span class="admin-no-actions">No actions available</span>
+                                            {% endif %}
+                                        </div>
+                                    </details>
+                                </td>
+                            </tr>
+                        {% else %}
+                            <tr><td colspan="7">No reports found.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+{% endblock %}

@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% block title %}Initial Setup{% endblock %}
+
+{% block content %}
+    <h1>Initial Setup</h1>
+    <p>Use the one-time setup secret configured by the site owner.</p>
+
+    <form method="POST" autocomplete="off">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <label for="setup-secret">Setup secret:</label>
+        <input id="setup-secret" type="password" name="setup_secret"
+               autocomplete="off" required>
+
+        <p>Owner account: {{ config["OWNER_EMAIL"] }}</p>
+
+          <p>Choose a password for the owner account. If this email already
+              has an account, its password will be replaced.</p>
+
+          <label for="password">New owner password:</label>
+        <input id="password" type="password" name="password"
+               autocomplete="new-password" required>
+
+        <button type="submit">Build database and create super-admin</button>
+    </form>
+{% endblock %}

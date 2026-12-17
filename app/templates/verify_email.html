@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+
+{% block title %}Confirm Email{% endblock %}
+
+{% block content %}
+    <h1>Confirm your email</h1>
+    <p>Press the button to verify your email and create your account.</p>
+    <form method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit">Confirm email</button>
+    </form>
+{% endblock %}

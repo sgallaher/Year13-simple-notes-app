@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+
+{% block title %}Accept Admin Invitation{% endblock %}
+
+{% block content %}
+    <h1>Accept admin invitation</h1>
+    <p>Create a password for {{ email }}.</p>
+
+    <form method="POST" autocomplete="off">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label for="password">Password:</label>
+        <input id="password" type="password" name="password"
+               autocomplete="new-password" required>
+
+        <label for="password-confirmation">Confirm password:</label>
+        <input id="password-confirmation" type="password"
+               name="password_confirmation" autocomplete="new-password"
+               required>
+
+        <button type="submit">Create admin account</button>
+    </form>
+{% endblock %}

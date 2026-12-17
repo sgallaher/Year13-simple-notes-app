@@ -1,0 +1,60 @@
+:root{--bg:#cfd9e4;--fg:#14202e;--pn:rgba(255,255,255,.9);--bd:#9fb0c3;--bt:#e6edf5;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#151c25;--fg:#e6edf5;--pn:rgba(26,34,44,.9);--bd:#46586c;--bt:#2b3846}}
+:root[data-theme="dark"]{--bg:#151c25;--fg:#e6edf5;--pn:rgba(26,34,44,.9);--bd:#46586c;--bt:#2b3846}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:12px system-ui,sans-serif;overflow:hidden}
+canvas{position:fixed;inset:0;touch-action:none;z-index:0}
+#hud{z-index:5;position:fixed;left:8px;top:calc(env(safe-area-inset-top,0px) + 8px);width:min(340px,calc(100% - 16px));max-height:calc(100% - 24px);overflow:auto;background:var(--pn);border:1px solid var(--bd);border-radius:8px;padding:6px 8px}
+summary{cursor:pointer;font-weight:600}
+.r{display:flex;flex-wrap:wrap;gap:3px;align-items:center;margin:3px 0}
+.r b{width:58px}
+button{background:var(--bt);color:var(--fg);border:1px solid var(--bd);border-radius:4px;padding:2px 6px;font:inherit;cursor:pointer}
+pre{margin:4px 0;font:11px ui-monospace,monospace}
+#msg{min-height:1.2em;color:#d9480f;font-weight:600}
+.h{margin:4px 0 0;opacity:.85;line-height:1.35}
+
+.drivemy-page header {
+	position: relative;
+	z-index: 10;
+	padding: 10px 20px;
+}
+
+.drivemy-page main.drivemy-main {
+	min-height: 0;
+	margin: 0;
+	padding: 0;
+	max-width: none;
+	border-radius: 0;
+	background: transparent;
+	box-shadow: none;
+}
+
+.drivemy-page #hud {
+	top: calc(env(safe-area-inset-top, 0px) + 72px);
+	max-height: calc(100% - 84px);
+}
+
+@media (max-width: 600px) {
+	.drivemy-page header {
+		flex-direction: row;
+		align-items: center;
+		padding: 8px 12px;
+	}
+
+	.drivemy-page header h1 {
+		font-size: 16px;
+	}
+
+	.drivemy-page header nav {
+		flex-wrap: wrap;
+		gap: 8px;
+	}
+
+	.drivemy-page header nav a {
+		font-size: 12px;
+	}
+
+	.drivemy-page #hud {
+		top: calc(env(safe-area-inset-top, 0px) + 92px);
+		max-height: calc(100% - 104px);
+	}
+}
