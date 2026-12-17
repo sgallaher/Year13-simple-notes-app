@@ -23,12 +23,28 @@
             <p><strong>Score:</strong> <span id="score">0</span></p>
             <p><strong>Level:</strong> <span id="level">1</span></p>
             <p><strong>Lines:</strong> <span id="lines">0</span></p>
+            <p><strong>Your best:</strong> <span id="personal-best">{{ personal_best }}</span></p>
+            <p><strong>All-time record:</strong> <span id="all-time-record">{{ all_time_record }}</span></p>
+            <div class="next-piece">
+                <strong>Next</strong>
+                <canvas id="next-piece" width="120" height="120" aria-label="Next Tetris piece"></canvas>
+            </div>
         </aside>
     </div>
 
     <div class="controls">
         <button id="start-button" type="button">Start Game</button>
         <button id="pause-button" type="button">Pause</button>
+        <button id="music-button" type="button">Music: Off</button>
     </div>
+    <p id="game-status" role="status" aria-live="polite">Ready</p>
+    <div class="touch-controls" aria-label="Tetris controls">
+        <button type="button" data-action="left" aria-label="Move left">Left</button>
+        <button type="button" data-action="rotate" aria-label="Rotate piece">Rotate</button>
+        <button type="button" data-action="right" aria-label="Move right">Right</button>
+        <button type="button" data-action="down" aria-label="Move down">Down</button>
+        <button type="button" data-action="drop" aria-label="Hard drop">Drop</button>
+    </div>
+    <script src="{{ url_for('static', filename='js/game_tracking.js') }}"></script>
     <script src="{{ url_for('static', filename='js/tetris.js') }}"></script>
 {% endblock %}

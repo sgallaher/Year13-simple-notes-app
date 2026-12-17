@@ -19,6 +19,8 @@ class FakeDatabase:
         self.target_user = None
         self.promoted_users = []
         self.executed_queries = []
+        self.game_sessions = {}
+        self.next_game_session_id = 1
 
     def __enter__(self):
         return self
@@ -48,7 +50,48 @@ class FakeCursor:
         self.rows = []
         self.database.executed_queries.append((normalized, parameters))
 
-        if normalized.startswith("select completed_at from app_setup"):
+        if normalized.startswith("insert into game_sessions"):
+            session_id = self.database.next_game_session_id
+            self.database.next_game_session_id += 1
+            self.database.game_sessions[session_id] = {
+                "user_id": parameters[0],
+                "game": parameters[1],
+                "score": 0,
+                "duration_seconds": 0,
+                "ended": False,
+            }
+            self.result = (session_id,)
+        elif normalized.startswith("update game_sessions"):
+            score, duration, ended, session_id, user_id = parameters
+            game_session = self.database.game_sessions.get(session_id)
+            if (
+                game_session is not None
+                and game_session["user_id"] == user_id
+                and not game_session["ended"]
+            ):
+                game_session["score"] = max(game_session["score"], score)
+                game_session["duration_seconds"] = max(
+                    game_session["duration_seconds"], duration
+                )
+                game_session["ended"] = ended
+                self.result = (game_session["game"],)
+        elif normalized.startswith(
+            "select coalesce(max(score) filter (where user_id = %s), 0)"
+        ):
+            completed = [
+                item
+                for item in self.database.game_sessions.values()
+                if item["game"] == "tetris" and item["ended"]
+            ]
+            personal = [
+                item["score"]
+                for item in completed
+                if item["user_id"] == parameters[0]
+            ]
+            self.result = (max(personal, default=0), max(
+                (item["score"] for item in completed), default=0
+            ))
+        elif normalized.startswith("select completed_at from app_setup"):
             self.result = (None,)
         elif normalized.startswith(
             "select id, email, password_hash from users"
@@ -225,6 +268,69 @@ class AccountFlowTests(unittest.TestCase):
         self.assertIn(b"href=\"/drivemy\"", response.data)
         self.assertIn(b"css/drivemy.css", response.data)
         self.assertIn(b"js/drivemy.js", response.data)
+
+    def test_game_session_records_user_score_and_duration(self):
+        database = FakeDatabase()
+        database.authenticated_user = (7, "user@example.test", 2, 2)
+        with patch("app.auth.get_db_connection", return_value=database):
+            with self.client.session_transaction() as user_session:
+                user_session["user_id"] = 7
+            started = self.client.post("/game-sessions", json={"game": "tetris"})
+            self.assertEqual(started.status_code, 201)
+            session_id = started.json["session_id"]
+
+            updated = self.client.patch(
+                f"/game-sessions/{session_id}",
+                json={
+                    "score": 420,
+                    "duration_seconds": 32,
+                    "ended": True,
+                },
+            )
+
+        self.assertEqual(updated.status_code, 200)
+        self.assertEqual(updated.json["personal_best"], 420)
+        self.assertEqual(updated.json["all_time_record"], 420)
+        self.assertEqual(
+            database.game_sessions[session_id],
+            {
+                "user_id": 7,
+                "game": "tetris",
+                "score": 420,
+                "duration_seconds": 32,
+                "ended": True,
+            },
+        )
+
+    def test_game_session_cannot_be_updated_by_another_user(self):
+        database = FakeDatabase()
+        database.authenticated_user = (7, "user@example.test", 2, 2)
+        with patch("app.auth.get_db_connection", return_value=database):
+            with self.client.session_transaction() as user_session:
+                user_session["user_id"] = 7
+            started = self.client.post("/game-sessions", json={"game": "drivemy"})
+            session_id = started.json["session_id"]
+            database.authenticated_user = (8, "other@example.test", 2, 2)
+            with self.client.session_transaction() as user_session:
+                user_session["user_id"] = 8
+            updated = self.client.patch(
+                f"/game-sessions/{session_id}",
+                json={"score": 10, "duration_seconds": 5, "ended": True},
+            )
+
+        self.assertEqual(updated.status_code, 404)
+
+    def test_tetris_page_displays_saved_records(self):
+        database = FakeDatabase()
+        database.authenticated_user = (7, "user@example.test", 2, 2)
+        with patch("app.auth.get_db_connection", return_value=database):
+            with self.client.session_transaction() as user_session:
+                user_session["user_id"] = 7
+            response = self.client.get("/tetris")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"Your best:", response.data)
+        self.assertIn(b"All-time record:", response.data)
 
     def test_owner_invites_admin_who_sets_password(self):
         database = FakeDatabase()

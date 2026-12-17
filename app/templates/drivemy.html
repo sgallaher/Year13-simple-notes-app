@@ -20,5 +20,6 @@
         <p class="h">Drag to orbit, scroll to zoom, click a door, bonnet or boot to pull or shut it. Keys: W accelerate, S brake, A/D steer (rear wheels counter-steer), Q/E gear (R-P-D), arrows orbit, +/- zoom, L fob lock/unlock, U/J all windows up/down, B boot, H bonnet, 1-4 pick wheel, comma/period steer it, P toggle its drive, Z/X/C wheels left/straight/right (slide sideways), T new tyres, M radio, Y summer/winter (winter makes a snowmobile), F aeroplane mode (B pitch up, Y pitch down, G/J roll, A/D rudder, W thrust, hold Space to drop presents in Santa mode), K cockpit view, O Santa mode (quest: make 5 unhappy children happy by dropping presents on them; key 5 restarts it), I island town (city, port on a coastline with open sea, mountains; N returns to the race track), N new random track, R repair and restart, V chase cam. Sand and snow have almost no grip; trees, rocks and tyre walls damage the car.</p>
     </details>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="{{ url_for('static', filename='js/game_tracking.js') }}"></script>
     <script src="{{ url_for('static', filename='js/drivemy.js') }}"></script>
 {% endblock %}

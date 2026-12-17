@@ -64,6 +64,35 @@ def initialize_schema(conn):
         )
         cur.execute(
             """
+            CREATE TABLE IF NOT EXISTS game_sessions (
+                id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                user_id BIGINT NOT NULL
+                    REFERENCES users(id) ON DELETE CASCADE,
+                game VARCHAR(16) NOT NULL
+                    CHECK (game IN ('tetris', 'drivemy')),
+                started_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                ended_at TIMESTAMPTZ,
+                duration_seconds INTEGER NOT NULL DEFAULT 0
+                    CHECK (duration_seconds >= 0),
+                score BIGINT NOT NULL DEFAULT 0 CHECK (score >= 0)
+            )
+            """
+        )
+        cur.execute(
+            """
+            CREATE INDEX IF NOT EXISTS game_sessions_user_game_idx
+            ON game_sessions (user_id, game, started_at DESC)
+            """
+        )
+        cur.execute(
+            """
+            CREATE INDEX IF NOT EXISTS game_sessions_tetris_high_score_idx
+            ON game_sessions (score DESC)
+            WHERE game = 'tetris' AND ended_at IS NOT NULL
+            """
+        )
+        cur.execute(
+            """
             ALTER TABLE notes
             ADD COLUMN IF NOT EXISTS is_hidden BOOLEAN NOT NULL DEFAULT FALSE
             """

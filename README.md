@@ -26,6 +26,10 @@ Only a salted password hash is stored in PostgreSQL; the account password is
 not an environment variable. The setup route is disabled after a successful
 setup. Existing users are kept as general users and their notes are retained.
 
+After deploying a database schema update to an existing installation, run
+`python create_tables.py` with the app's `DATABASE_URL` to create or upgrade
+the tables before restarting the app.
+
 The owner can invite a proposed admin from the admin dashboard. The invitee
 receives a one-time email link that expires after 24 hours and creates their
 own password when accepting. Only a hash of the invitation token is stored.

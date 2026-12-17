@@ -12,6 +12,7 @@ from flask import (
     current_app,
     flash,
     g,
+    jsonify,
     redirect,
     render_template,
     request,
@@ -348,7 +349,125 @@ def cs():
 @auth.route("/tetris", methods=["GET", "POST"])
 @login_required
 def tetris():
-    return render_template("tetris.html")
+    user_id = g.current_user[0]
+    with get_db_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT
+                    COALESCE(MAX(score) FILTER (WHERE user_id = %s), 0),
+                    COALESCE(MAX(score), 0)
+                FROM game_sessions
+                WHERE game = 'tetris' AND ended_at IS NOT NULL
+                """,
+                (user_id,),
+            )
+            personal_best, all_time_record = cur.fetchone()
+    return render_template(
+        "tetris.html",
+        personal_best=personal_best,
+        all_time_record=all_time_record,
+    )
+
+
+@auth.route("/game-sessions", methods=["POST"])
+@login_required
+def start_game_session():
+    data = request.get_json(silent=True) or {}
+    if not isinstance(data, dict):
+        return jsonify(error="Unknown game."), 400
+    game = data.get("game")
+    if not isinstance(game, str) or game not in {"tetris", "drivemy"}:
+        return jsonify(error="Unknown game."), 400
+
+    with get_db_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                INSERT INTO game_sessions (user_id, game)
+                VALUES (%s, %s)
+                RETURNING id
+                """,
+                (g.current_user[0], game),
+            )
+            session_id = cur.fetchone()[0]
+    return jsonify(session_id=session_id), 201
+
+
+@auth.route("/game-sessions/<int:session_id>", methods=["PATCH"])
+@login_required
+def update_game_session(session_id):
+    data = request.get_json(silent=True) or {}
+    if not isinstance(data, dict):
+        return jsonify(error="Invalid game session update."), 400
+    score = data.get("score", 0)
+    duration_seconds = data.get("duration_seconds", 0)
+    ended = data.get("ended", False)
+    if (
+        isinstance(score, bool)
+        or not isinstance(score, int)
+        or score < 0
+        or score > 9_223_372_036_854_775_807
+        or isinstance(duration_seconds, bool)
+        or not isinstance(duration_seconds, int)
+        or duration_seconds < 0
+        or not isinstance(ended, bool)
+    ):
+        return jsonify(error="Invalid game session update."), 400
+
+    with get_db_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                UPDATE game_sessions
+                SET score = GREATEST(score, %s),
+                    duration_seconds = GREATEST(
+                        duration_seconds,
+                        LEAST(
+                            %s,
+                            GREATEST(
+                                0,
+                                EXTRACT(EPOCH FROM (
+                                    CURRENT_TIMESTAMP - started_at
+                                ))::INTEGER
+                            )
+                        )
+                    ),
+                    ended_at = CASE
+                        WHEN %s THEN CURRENT_TIMESTAMP
+                        ELSE ended_at
+                    END
+                WHERE id = %s AND user_id = %s AND ended_at IS NULL
+                RETURNING game
+                """,
+                (
+                    score,
+                    duration_seconds,
+                    ended,
+                    session_id,
+                    g.current_user[0],
+                ),
+            )
+            row = cur.fetchone()
+            if row is None:
+                return jsonify(error="Game session not found."), 404
+
+            result = {"ok": True}
+            if row[0] == "tetris":
+                cur.execute(
+                    """
+                    SELECT
+                        COALESCE(MAX(score) FILTER (WHERE user_id = %s), 0),
+                        COALESCE(MAX(score), 0)
+                    FROM game_sessions
+                    WHERE game = 'tetris' AND ended_at IS NOT NULL
+                    """,
+                    (g.current_user[0],),
+                )
+                result["personal_best"], result["all_time_record"] = (
+                    cur.fetchone()
+                )
+    return jsonify(result)
 
 
 @auth.route("/drivemy")

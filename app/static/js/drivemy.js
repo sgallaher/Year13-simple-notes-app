@@ -400,6 +400,7 @@ Object.assign(sun.shadow.camera,{left:-6,right:6,top:6,bottom:-6,near:1,far:30})
 const gr=new T.Mesh(new T.PlaneGeometry(4000,4000),M(dark?0x24402a:0x5d8a3e,{roughness:1}));gr.rotation.x=-Math.PI/2;gr.receiveShadow=true;sc.add(gr);
 
 const car=new Car(sc),o={th:2.4,ph:.4,d:8.5,cy:0,f:1,cp:0},k={},world=new World(sc,car);
+const gameTracker=window.GameTracker.start('drivemy');let distanceMeters=0;
 const PL={c:[],f:[],d:[]},CG=new T.CylinderGeometry(.07,.07,.015,10),FG=new T.SphereGeometry(.09,6,6),CM=M(0xffc400,{metalness:1,roughness:.25,emissive:0x553300}),FM=new T.MeshBasicMaterial({color:0xff7a18});
 for(let i=0;i<50;i++)[['c',CG,CM],['f',FG,FM]].forEach(([q,ge,m])=>{const o=new T.Mesh(ge,m);o.visible=false;sc.add(o);PL[q].push(o)});
 const emit=(q,p,v,l)=>{const o=PL[q].find(x=>!x.visible);if(o){o.visible=true;o.position.copy(p);o.scale.setScalar(1);o.userData={v,l,L:l}}};
@@ -512,10 +513,10 @@ ren.setAnimationLoop(t=>{const dt=Math.min(.05,(t-t0)/1e3);t0=t;
  const w=car.wh[car.sel];if(k.Comma)w.base=cl(w.base-70*dt,0,180);if(k.Period)w.base=cl(w.base+70*dt,0,180);
  o.th+=((k.ArrowLeft?1:0)-(k.ArrowRight?1:0))*dt*1.5;o.ph=cl(o.ph+((k.ArrowUp?1:0)-(k.ArrowDown?1:0))*dt,.03,1.45);
  o.d=cl(o.d*(1+((k.Minus||k.NumpadSubtract?1:0)-(k.Equal||k.NumpadAdd?1:0))*dt),2.5,30);
- car.update(dt,k,world);crit.update(dt);pStep(dt);flakes(dt);hud.draw(car);car.team.update(dt,car);car.fig.g.visible=car.santa&&!o.cp;car.seats[1].g.visible=!o.cp;magic(dt);dropStep(dt);quest.update(dt);if(k.Space&&car.santa&&car.air&&(sd-=dt)<0){sd=.3;dropP()}o.cy+=(car.g.rotation.y-o.cy)*Math.min(1,dt*3);
+ car.update(dt,k,world);distanceMeters+=Math.hypot(car.v[0],car.v[1])*dt;gameTracker.setScore(distanceMeters);crit.update(dt);pStep(dt);flakes(dt);hud.draw(car);car.team.update(dt,car);car.fig.g.visible=car.santa&&!o.cp;car.seats[1].g.visible=!o.cp;magic(dt);dropStep(dt);quest.update(dt);if(k.Space&&car.santa&&car.air&&(sd-=dt)<0){sd=.3;dropP()}o.cy+=(car.g.rotation.y-o.cy)*Math.min(1,dt*3);
  const p=car.g.position;
  const th=o.th+(o.f?o.cy:0);cam.position.set(p.x+o.d*Math.cos(o.ph)*Math.sin(th),.9+p.y+o.d*Math.sin(o.ph),p.z+o.d*Math.cos(o.ph)*Math.cos(th));cam.lookAt(p.x,.8+p.y,p.z);if(o.cp){car.g.updateMatrixWorld();cam.position.copy(car.g.localToWorld(V1.set(.4,1.12,-.3)));cam.quaternion.copy(car.g.quaternion)}if(cam.fov!==(o.cp?62:45)){cam.fov=o.cp?62:45;cam.updateProjectionMatrix()}
  sun.position.set(p.x+5,9,p.z+4);sun.target.position.set(p.x,0,p.z);
- $('stat').textContent='Gear '+'RPD'[car.gear]+'   speed '+(Math.hypot(car.v[0],car.v[1])*3.6).toFixed(0)+' km/h  '+(car.sf==='grass'&&winter?'snow field':car.sf)+(car.air?'  FLYING alt '+Math.round(car.g.position.y)+'m':'')+'  health '+Math.round(car.hp)+'%  radio '+(radio.on?radio.line:'off')+(quest.on?'  KIDS '+quest.n+'/'+quest.kids.length+' '+quest.near():'')+'\n'+
+ $('stat').textContent='Gear '+'RPD'[car.gear]+'   speed '+(Math.hypot(car.v[0],car.v[1])*3.6).toFixed(0)+' km/h  score '+Math.floor(distanceMeters)+'m  '+(car.sf==='grass'&&winter?'snow field':car.sf)+(car.air?'  FLYING alt '+Math.round(car.g.position.y)+'m':'')+'  health '+Math.round(car.hp)+'%  radio '+(radio.on?radio.line:'off')+(quest.on?'  KIDS '+quest.n+'/'+quest.kids.length+' '+quest.near():'')+'\n'+
   car.wh.map((w,i)=>(i===car.sel?'>':' ')+(i+1)+' '+w.name+' '+w.ang.toFixed(0).padStart(3)+'\u00B0 wear '+(w.wear*100).toFixed(0).padStart(2)+'% '+(w.pow?'drive':'free')).join('\n');
  ren.render(sc,cam)});
